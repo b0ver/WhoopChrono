@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 1120 1584" font-family="Arial, sans-serif">
+<title>WhoopChrono / Схема с одним USB-C</title>
+<rect x="0" y="0" width="1120" height="1584" rx="0" fill="white"/>
+<path d="M58 82 L68 56" stroke="#007567" stroke-width="8" stroke-dasharray="none"/>
+<path d="M72 82 L82 56" stroke="#007567" stroke-width="8" stroke-dasharray="none"/>
+<path d="M86 82 L96 56" stroke="#007567" stroke-width="8" stroke-dasharray="none"/>
+<text x="114" y="80" fill="#102941" font-size="30" font-weight="700" text-anchor="start">WhoopChrono</text>
+<text x="1060" y="79" fill="#405971" font-size="22" font-weight="700" text-anchor="end">ESP32DEV     /     FS5808M      •      02   /   03</text>
+<text x="56" y="155" fill="#102941" font-size="52" font-weight="700" text-anchor="start">Схема с одним USB-C</text>
+<text x="58" y="201" fill="#405971" font-size="25" font-weight="400" text-anchor="start">Сверяйте надписи. Порядок строк условный, это не вид платы.</text>
+<path d="M58 1485 L1062 1485" stroke="#405971" stroke-width="2" stroke-dasharray="none"/>
+<text x="58" y="1526" fill="#405971" font-size="21" font-weight="700" text-anchor="start">ESP32-D0WD-V3    /    RX5808  20241009</text>
+<text x="1062" y="1526" fill="#405971" font-size="21" font-weight="400" text-anchor="end">Только классический ESP32</text>
+<rect x="56" y="244" width="375" height="165" rx="12" fill="#edf3f7"/>
+<text x="82" y="287" fill="#102941" font-size="32" font-weight="700" text-anchor="start">ESP32</text>
+<text x="82" y="332" fill="#155bae" font-size="28" font-weight="700" text-anchor="start">USB-C → ESP32</text>
+<text x="82" y="376" fill="#405971" font-size="23" font-weight="400" text-anchor="start">3V3 свободен</text>
+<rect x="453" y="244" width="611" height="165" rx="12" fill="#edf3f7"/>
+<text x="479" y="287" fill="#102941" font-size="29" font-weight="700" text-anchor="start">ESP32</text>
+<text x="1036" y="287" fill="#102941" font-size="29" font-weight="700" text-anchor="end">FS5808M</text>
+<text x="480" y="336" fill="#b32836" font-size="26" font-weight="700" text-anchor="start">VIN</text>
+<path d="M567 328 L885 328" stroke="#b32836" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="567" cy="328" r="18" fill="#102941"/>
+<circle cx="567" cy="328" r="14" fill="#ffcd70"/>
+<circle cx="567" cy="328" r="7" fill="#102941"/>
+<circle cx="885" cy="328" r="18" fill="#102941"/>
+<circle cx="885" cy="328" r="14" fill="#ffcd70"/>
+<circle cx="885" cy="328" r="7" fill="#102941"/>
+<text x="923" y="336" fill="#b32836" font-size="26" font-weight="700" text-anchor="start">+5V</text>
+<text x="480" y="385" fill="#102941" font-size="26" font-weight="700" text-anchor="start">GND</text>
+<path d="M567 377 L885 377" stroke="#102941" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="567" cy="377" r="18" fill="#102941"/>
+<circle cx="567" cy="377" r="14" fill="#ffcd70"/>
+<circle cx="567" cy="377" r="7" fill="#102941"/>
+<circle cx="885" cy="377" r="18" fill="#102941"/>
+<circle cx="885" cy="377" r="14" fill="#ffcd70"/>
+<circle cx="885" cy="377" r="7" fill="#102941"/>
+<text x="923" y="385" fill="#102941" font-size="26" font-weight="700" text-anchor="start">GND</text>
+<rect x="56" y="432" width="1008" height="105" rx="12" fill="#ffebea"/>
+<rect x="56" y="432" width="8" height="105" rx="3" fill="#b32836"/>
+<text x="83" y="471" fill="#b32836" font-size="26" font-weight="700" text-anchor="start">Не подключайте второй источник к VIN или +5V.</text>
+<text x="83" y="510" fill="#102941" font-size="24" font-weight="400" text-anchor="start">Сначала проверьте питание от USB на VIN и допустимый ток платы.</text>
+<text x="57" y="599" fill="#102941" font-size="31" font-weight="700" text-anchor="start">01    Уровень сигнала</text>
+<text x="84" y="649" fill="#405971" font-size="23" font-weight="700" text-anchor="start">ESP32</text>
+<text x="1038" y="649" fill="#405971" font-size="23" font-weight="700" text-anchor="end">FS5808M</text>
+<rect x="56" y="670" width="255" height="72" rx="12" fill="#edf3f7"/>
+<rect x="790" y="670" width="274" height="72" rx="12" fill="#edf3f7"/>
+<text x="81" y="715" fill="#102941" font-size="28" font-weight="700" text-anchor="start">GND</text>
+<text x="1039" y="715" fill="#102941" font-size="27" font-weight="700" text-anchor="end">GND</text>
+<path d="M291 706 L811 706" stroke="#102941" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="291" cy="706" r="18" fill="#102941"/>
+<circle cx="291" cy="706" r="14" fill="#ffcd70"/>
+<circle cx="291" cy="706" r="7" fill="#102941"/>
+<circle cx="811" cy="706" r="18" fill="#102941"/>
+<circle cx="811" cy="706" r="14" fill="#ffcd70"/>
+<circle cx="811" cy="706" r="7" fill="#102941"/>
+<text x="551" y="692" fill="#102941" font-size="22" font-weight="700" text-anchor="middle">тот же провод GND</text>
+<rect x="56" y="761" width="255" height="72" rx="12" fill="#edf3f7"/>
+<rect x="790" y="761" width="274" height="72" rx="12" fill="#edf3f7"/>
+<text x="81" y="806" fill="#102941" font-size="28" font-weight="700" text-anchor="start">GPIO33</text>
+<text x="1039" y="806" fill="#102941" font-size="27" font-weight="700" text-anchor="end">RSSI</text>
+<path d="M291 797 L811 797" stroke="#007567" stroke-width="6" stroke-dasharray="none"/>
+<circle cx="291" cy="797" r="18" fill="#102941"/>
+<circle cx="291" cy="797" r="14" fill="#ffcd70"/>
+<circle cx="291" cy="797" r="7" fill="#102941"/>
+<circle cx="811" cy="797" r="18" fill="#102941"/>
+<circle cx="811" cy="797" r="14" fill="#ffcd70"/>
+<circle cx="811" cy="797" r="7" fill="#102941"/>
+<path d="M321 797 l21 -13 v26 Z" fill="#007567"/>
+<text x="551" y="783" fill="#007567" font-size="22" font-weight="700" text-anchor="middle">аналоговый сигнал</text>
+<rect x="56" y="877" width="1008" height="88" rx="12" fill="#fff2db"/>
+<text x="80" y="914" fill="#934309" font-size="30" font-weight="700" text-anchor="start">02    Только для SPI</text>
+<text x="80" y="948" fill="#934309" font-size="23" font-weight="400" text-anchor="start">Пунктир • сначала проверьте режим и логические уровни на листе 03.</text>
+<rect x="56" y="994" width="255" height="72" rx="12" fill="#edf3f7"/>
+<rect x="790" y="994" width="274" height="72" rx="12" fill="#edf3f7"/>
+<text x="81" y="1039" fill="#102941" font-size="28" font-weight="700" text-anchor="start">GPIO19</text>
+<text x="1039" y="1039" fill="#102941" font-size="27" font-weight="700" text-anchor="end">CH1 / DATA</text>
+<path d="M291 1030 L811 1030" stroke="#653fa8" stroke-width="6" stroke-dasharray="15 8"/>
+<circle cx="291" cy="1030" r="18" fill="#102941"/>
+<circle cx="291" cy="1030" r="14" fill="#ffcd70"/>
+<circle cx="291" cy="1030" r="7" fill="#102941"/>
+<circle cx="811" cy="1030" r="18" fill="#102941"/>
+<circle cx="811" cy="1030" r="14" fill="#ffcd70"/>
+<circle cx="811" cy="1030" r="7" fill="#102941"/>
+<path d="M321 1030 l21 -13 v26 Z" fill="#653fa8"/>
+<path d="M781 1030 l-21 -13 v26 Z" fill="#653fa8"/>
+<text x="551" y="1016" fill="#653fa8" font-size="22" font-weight="700" text-anchor="middle">запись и чтение</text>
+<rect x="56" y="1085" width="255" height="72" rx="12" fill="#edf3f7"/>
+<rect x="790" y="1085" width="274" height="72" rx="12" fill="#edf3f7"/>
+<text x="81" y="1130" fill="#102941" font-size="28" font-weight="700" text-anchor="start">GPIO22</text>
+<text x="1039" y="1130" fill="#102941" font-size="27" font-weight="700" text-anchor="end">CH2 / LE</text>
+<path d="M291 1121 L811 1121" stroke="#155bae" stroke-width="6" stroke-dasharray="15 8"/>
+<circle cx="291" cy="1121" r="18" fill="#102941"/>
+<circle cx="291" cy="1121" r="14" fill="#ffcd70"/>
+<circle cx="291" cy="1121" r="7" fill="#102941"/>
+<circle cx="811" cy="1121" r="18" fill="#102941"/>
+<circle cx="811" cy="1121" r="14" fill="#ffcd70"/>
+<circle cx="811" cy="1121" r="7" fill="#102941"/>
+<path d="M781 1121 l-21 -13 v26 Z" fill="#155bae"/>
+<text x="551" y="1107" fill="#155bae" font-size="22" font-weight="700" text-anchor="middle">фиксация данных</text>
+<rect x="56" y="1176" width="255" height="72" rx="12" fill="#edf3f7"/>
+<rect x="790" y="1176" width="274" height="72" rx="12" fill="#edf3f7"/>
+<text x="81" y="1221" fill="#102941" font-size="28" font-weight="700" text-anchor="start">GPIO23</text>
+<text x="1039" y="1221" fill="#102941" font-size="27" font-weight="700" text-anchor="end">CH3 / CLK</text>
+<path d="M291 1212 L811 1212" stroke="#934309" stroke-width="6" stroke-dasharray="15 8"/>
+<circle cx="291" cy="1212" r="18" fill="#102941"/>
+<circle cx="291" cy="1212" r="14" fill="#ffcd70"/>
+<circle cx="291" cy="1212" r="7" fill="#102941"/>
+<circle cx="811" cy="1212" r="18" fill="#102941"/>
+<circle cx="811" cy="1212" r="14" fill="#ffcd70"/>
+<circle cx="811" cy="1212" r="7" fill="#102941"/>
+<path d="M781 1212 l-21 -13 v26 Z" fill="#934309"/>
+<text x="551" y="1198" fill="#934309" font-size="22" font-weight="700" text-anchor="middle">тактовый сигнал</text>
+<rect x="56" y="1293" width="1008" height="160" rx="12" fill="#e4f6f0"/>
+<rect x="56" y="1293" width="8" height="160" rx="3" fill="#007567"/>
+<text x="83" y="1332" fill="#007567" font-size="26" font-weight="700" text-anchor="start">Перед пайкой отключите USB-C.</text>
+<text x="83" y="1371" fill="#102941" font-size="24" font-weight="400" text-anchor="start">Не подавайте 5 В на GPIO. VIDEO и AUDIO оставьте свободными.</text>
+<text x="83" y="1405" fill="#102941" font-size="24" font-weight="400" text-anchor="start">Рост RSSI сам по себе не подтверждает работу SPI.</text>
+</svg>
