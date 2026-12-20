@@ -1,0 +1,245 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhoopChrono · Секундомер</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1015;color:#edf3fa;font:15px system-ui;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1152px;margin:auto;padding:20px}header,nav,.row,.split{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.split{justify-content:space-between}
+header{padding:8px 0 24px}strong{font-size:21px;letter-spacing:-.8px}i{color:#cbff64;font-style:normal}
+small,label,p,summary,.muted{color:#a1afbf;font-size:14px}label{display:grid;gap:6px;flex:1;min-width:120px}
+nav{gap:4px;margin-bottom:20px;border-bottom:1px solid #2b3441}button,select,input{font:inherit;color:inherit;background:#232d38;border:1px solid #344251;border-radius:9px;min-height:44px;padding:9px 14px;max-width:100%}input,select{width:100%}
+button,summary{cursor:pointer;font-weight:600}button:hover{border-color:#cbff64}button:disabled{opacity:.42;cursor:default}nav button{background:none;border:0;border-radius:0;color:#a1afbf;padding:8px 14px}
+nav button.active{color:#cbff64;box-shadow:inset 0 -2px #cbff64}
+section,article{min-width:0}article{border:1px solid #27303c;background:#151b23;border-radius:16px;padding:22px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}h2{font-size:19px;margin:0 0 16px}h3{font-size:15px;margin:12px 0}
+#clock{font:650 clamp(42px,7.7vw,89px) ui-monospace,monospace;letter-spacing:-.06em;margin:18px 0}
+.primary{background:#c4fa63;color:#101608;border:0}#go{width:100%;height:56px;font-size:19px}.red{background:#ff806e;color:#26100b}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:15px 0}.stats b{display:block;font-size:clamp(16px,2vw,23px)}
+table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:11px 3px;border-bottom:1px solid #2b3441}td:first-child,th:first-child{text-align:left}th{color:#9badbf;font-size:13px}#list{max-height:340px;overflow:auto}
+canvas{width:100%;height:190px;display:block;margin:10px 0}#notice{color:#ffc574;min-height:24px}
+#signal{font-size:26px;color:#69c6ff}.tag{font-size:12px;text-transform:uppercase;letter-spacing:1.2px}
+#history article{overflow:auto}.field{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0}
+input[type=range]{padding:0;accent-color:#cbff64}a{color:#82cbff}dialog{color:inherit;background:#151b23;border:1px solid #425061;border-radius:16px;max-width:94vw}dialog::backdrop{background:#000a}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:12px}.grid{display:block}header{padding:4px 0 12px}article{padding:14px;margin-bottom:10px}nav button{font-size:14px;padding:6px 8px}nav{margin:0 0 12px}#clock{font-size:clamp(39px,12vw,70px)}small{font-size:12px}.stats b{font-size:16px}.row{gap:7px}strong{font-size:18px}.field{gap:8px}select,input{padding:8px}canvas{height:145px}}
+</style>
+<main><header><strong><i>Whoop</i>Chrono</strong><a href="/en">EN</a><span id="link">Подключение…</span></header>
+<nav><button class="active">Заезд</button><button>Сигнал</button><button>История</button><button>Плата</button></nav>
+<div id="notice" role="status"></div>
+<section id="race"><div class="grid"><article>
+<div class="split"><small id="phase" class="tag">Ожидание</small><small id="channel"></small></div>
+<div id="clock">00:00.000</div>
+<div class="stats"><div><small>Круги</small><b id="laps">0</b></div><div><small>Последний</small><b id="last">—</b></div><div><small>Лучший</small><b id="best">—</b></div></div>
+<button class="primary" id="go" disabled>Старт</button>
+<div class="row" style="margin-top:12px"><label>Формат<select id="format"><option>Тренировка</option><option>Лучший круг</option><option>RaceGOW</option><option>Число кругов</option><option>По времени</option></select></label>
+<label id="goal" hidden><span id="unit">Круги</span><input id="limit" type="number" value="5" min="1" max="127"></label>
+<button id="voice">Голос выкл.</button></div><p id="rule"></p>
+</article>
+<article><div class="split"><h2>Отсечки</h2><button id="export" disabled>CSV</button></div>
+<div id="series" class="muted"></div><div id="list"></div></article></div></section>
+<section id="setup" hidden><article><h2>Профиль приемника</h2>
+<div class="field"><label>Видеосистема<select id="video"><option>Analog</option><option>HDZero</option></select></label>
+<label>Частота, МГц<input type="number" id="freq" min="5645" max="5945" list="bands"></label>
+<datalist id="bands"></datalist>
+<label>Вход <output id="high"></output><input type="range" min="2" max="255" id="enter"></label>
+<label>Выход <output id="low"></output><input type="range" min="1" max="254" id="exit"></label>
+<label>Минимальный круг, с<input id="minimum" type="number" min="0.1" max="25.5" step="0.1"></label></div>
+<div class="row"><button id="save" class="primary">Применить на плате</button><button id="reset">Вернуть текущие</button></div>
+<p id="applied"></p>
+<details><summary>Автоподбор порогов</summary><p>Сначала примени частоту. Каждый замер длится 4 секунды. Запиши три прохода мимо ворот и три через створ, по одному на каждый замер. Сохраняй мощность и положение антенны. Проверь результат на новых пролетах.</p>
+<div class="row"><button id="side">Мимо</button><button id="gate">В створе</button><button id="clear">Заново</button></div><p id="cal"></p></details>
+</article></section>
+<article id="plot"><div class="split"><b>Сигнал RSSI</b><span id="signal">—</span></div><canvas></canvas>
+<div class="split"><small id="legend"></small><button id="raw">Скачать RSSI</button></div><p id="quality"></p></article>
+<section id="history" hidden></section><section id="board" hidden><article><h2>ESP32 · WhoopChrono 1</h2><p id="info"></p><p>При потере связи таймер продолжает работу. На плате остаются последние 128 отсечек текущего заезда до перезапуска или нового старта. Архив завершенных заездов хранится в этом браузере.</p><p>Обновление и откат доступны через локальную USB-утилиту проекта на Mac.</p><a href="/status" target="_blank">Диагностика ESP32</a></article></section>
+<dialog><h2>Завершить заезд?</h2><div class="row"><button id="cancel">Продолжить</button><button id="stop" class="red">Финиш</button></div></dialog></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), put=(id,t)=>$(id).textContent=t, tabs=['race','setup','history','board'],dlg=document.querySelector('dialog');
+let s=null,seen=0,runKey='',page=0,sound=false,pending=null,rows=[],miss=0,baseline='',loss=false,stopKey='',draft=false;
+let cal=[[],[]],taking=null,archive=[];
+const key=v=>v.boot+'-'+v.id, store='fpvz-v1',sec=t=>t==null?'—':(t/1000).toFixed(3),video=i=>i?'HDZero':'Analog';
+const time=t=>String(Math.floor(t/60000)).padStart(2,'0')+':'+sec(t%60000).padStart(6,'0');
+const fresh=()=>s&&performance.now()-seen<2500&&!loss;
+const notify=t=>put('notice',t);
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{notify('Хранилище недоступно. Скачай CSV.')}}
+archive=read(store,[]);if(!Array.isArray(archive))archive=[];
+const fmt=i=>$('format').options[i].text;
+function laps(v){return v.results.filter(a=>a[0]).map(a=>a[2])}
+function best(a,n=1){let m=Infinity;for(let i=n;i<=a.length;i++)m=Math.min(m,a.slice(i-n,i).reduce((x,y)=>x+y,0));return isFinite(m)?sec(m):'—'}
+function table(v){
+ let a=laps(v);
+ return (v.count>v.results.length?'<p>Показаны последние 128 отсечек</p>':'')+(v.count?
+ '<table><tr><th>Круг</th><th>Время, с</th><th>От старта</th></tr>'+[...v.results].reverse().map(([n,t,d])=>'<tr><td>'+(n||'Hole Shot')+'</td><td>'+(n&&sec(d)===best(a)?'<i>'+sec(d)+'</i>':sec(d))+'</td><td>'+time(t)+'</td></tr>').join('')+'</table>':'<p>Первый проход через створ запускает отсчет кругов.</p>')
+}
+function historyView(){
+ $('history').replaceChildren();
+ if(!archive.length)put('history','Пока нет завершенных заездов.');
+ for(let v of archive){
+ let e=document.createElement('article'),b=document.createElement('button'),h=document.createElement('h2');
+ h.textContent=fmt(v.mode)+' · '+new Date(v.date).toLocaleString('ru');e.append(h);
+ let p=document.createElement('p');p.textContent=video(v.raced[4])+' · '+v.raced[0]+' МГц · Лучший '+best(laps(v))+' · 3 подряд '+best(laps(v),3);e.append(p);
+ b.textContent='CSV';b.onclick=()=>csv(v);e.append(b);
+ let d=document.createElement('details');d.innerHTML='<summary>Круги · '+Math.max(0,v.count-1)+'</summary>'+table(v);e.append(d);$('history').append(e);
+ }
+}
+function download(name,header,data){
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([header+'\n'+data.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function csv(v){download('fpvz-'+key(v),'boot,race,mode,limit,freq,enter,exit,min_ms,video,total,seq,kind,elapsed_ms,duration_ms',v.results.map(([n,t,d])=>[v.boot,v.id,v.mode,v.limit,...v.raced,v.count,n,n?'lap':'hole_shot',t,d]))}
+$('export').onclick=()=>csv(s);
+$('raw').onclick=()=>download('signal-'+s.boot,'seq,ms,adc,rssi,valid,race,rev,freq',rows);
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{
+ page=i;tabs.forEach((t,j)=>{$(t).hidden=i!==j;b.parentElement.children[j].classList.toggle('active',j===i)});
+ $('plot').hidden=i>1;if(i===2)historyView();draw()
+});
+function rule(){
+ const m=$('format').selectedIndex;$('goal').hidden=m<3;put('unit',m===3?'Круги':'Секунды');
+ $('limit').max=m===3?127:7200;
+ put('rule',['Свободный заезд до ручного финиша.','Цель — минимальное время одного полного круга.','Сумма двух и трех лучших последовательных кругов.','Финиш после заданного числа полных кругов.','Время от старта. Учитываются проходы с выходом из зоны до сигнала финиша.'][m])
+}
+$('format').onchange=()=>{$('limit').value=$('format').selectedIndex===3?5:60;rule()};rule();
+$('bands').innerHTML=[5658,5695,5732,5769,5806,5843,5880,5917].map((v,i)=>'<option value="'+v+'">R'+(i+1)+'</option>').join('');
+function say(t){if(sound){let u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';speechSynthesis.speak(u)}}
+$('voice').onclick=()=>{if(!window.speechSynthesis)return notify('Синтез речи недоступен');sound=!sound;put('voice',sound?'Голос вкл.':'Голос выкл.');speechSynthesis.cancel();say('Готов')}
+function fields(p){
+ $('freq').value=p[0];$('enter').value=p[1];$('exit').value=p[2];$('minimum').value=p[3]/1000;$('video').selectedIndex=p[4];marks()
+}
+function marks(){put('high',$('enter').value);put('low',$('exit').value);draw()}
+function values(){return [+$('freq').value,+$('enter').value,+$('exit').value,Math.round(1000*+$('minimum').value),$('video').selectedIndex]}
+function resetCal(){taking=null;cal=[[],[]];put('cal','')}
+$('clear').onclick=resetCal;
+$('setup').oninput=()=>{draft=true;marks()};
+$('video').onchange=()=>{let i=$('video').selectedIndex,p=i?s.hd:s.analog;fields(p?.[0]?p:[...s.profile.slice(0,4),i]);resetCal()};
+$('reset').onclick=()=>{fields(s.profile);draft=false;resetCal()};
+function capture(i){
+ if(!fresh()||s.running||taking||!s.ready||values()[0]!==s.profile[0])return notify('Проверь частоту, связь и остановку заезда.');
+ taking={i,seq:s.seq,miss,start:performance.now()};put('cal','Идет замер…')
+}
+$('side').onclick=()=>capture(0);$('gate').onclick=()=>capture(1);
+function calibrate(){
+ if(!taking||performance.now()-taking.start<4000)return;
+ let {i,seq,miss:m}=taking;taking=null;let a=rows.filter(r=>r[0]>seq);
+ if(m!==miss||a.length<350||a.some((r,j)=>!r[4]||(j&&r[1]-a[j-1][1]>30)))return put('cal','Пропуск данных. Повтори замер.');
+ let peak=Math.max(...a.map(r=>r[3]));
+ if(i && peak-Math.max(a[0][3],a.at(-1)[3])<8)return put('cal','Нет выраженного пика между началом и концом замера. Повтори проход.');cal[i].push(peak);
+ let t='Мимо '+cal[0].join(', ')+' · В створе '+cal[1].join(', ');
+ if(cal.every(x=>x.length>=3)){
+ let lo=Math.max(...cal[0]),hi=Math.min(...cal[1]);
+ if(hi-lo<8)t+=' · Недостаточное разделение. Измени положение антенны.';
+ else{$('enter').value=Math.round((lo+hi)/2);$('exit').value=Math.max(1,lo-3);draft=true;marks();t+=' · Пороги предложены. Нужна проверка.'}
+ }
+ put('cal',t)
+}
+function draw(){
+ if(!s||page>1)return;
+ let c=document.querySelector('canvas'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
+ c.width=w*2;c.height=h*2;let g=c.getContext('2d');g.scale(2,2);
+ const y=n=>h-10-(h-20)*n/255;
+ let p=page===1?values():s.profile;
+ for(let [v,col] of [[0,'#344251'],[128,'#344251'],[255,'#344251'],[p[1],'#c4fa63'],[p[2],'#ff9e65']]){
+ g.fillStyle=col;g.fillRect(30,y(v),w-30,1);if(col==='#344251'){g.fillStyle='#a1afbf';g.fillText(v,0,y(v)+4)}
+ }
+ let prev=0,t=rows.at(-1)?.[1]||0;
+ g.beginPath();g.lineWidth=2;g.strokeStyle='#69c6ff';
+ for(let [n,ms,adc,r,ok] of rows.slice(-1600)){
+ if(!ok||t-ms>15000||ms>t){prev=0;continue}
+ let x=w-(w-30)*(t-ms)/15000;
+ if(ms-prev>30||!prev)g.moveTo(x,y(r));else g.lineTo(x,y(r));prev=ms;
+ }
+ g.stroke();put('legend','15 с · '+(page===1?'Проба':'Плата')+' · Вход '+p[1]+' / выход '+p[2]);
+}
+window.onresize=draw;
+function controls(){
+ const ok=fresh()&&!pending;
+ if(s&&s.running&&s.mode===3)put('phase','Круги '+Math.max(0,s.count-1)+' / '+s.limit);
+ $('go').disabled=!ok||!s.ready||!!taking;
+ $('stop').disabled=!ok||!s.running;
+ for(let id of ['format','limit','save','side','gate','reset','video','freq','minimum'])$(id).disabled=!ok||s.running||!!taking;
+ $('raw').disabled=!rows.length;$('export').disabled=!s?.count;
+ put('link',fresh()?'● На связи':'○ Нет связи');$('link').style.color=fresh()?'#c4fa63':'#ffac8c';
+ if(!fresh()){put('signal','—');put('phase','Нет связи · последнее значение');if(taking){resetCal();put('cal','Замер прерван')}}
+ if(pending && performance.now()>pending.until){pending=null;notify('Нет подтверждения. Проверь состояние перед повтором.')}
+}
+function render(){
+ let a=laps(s),p=s.profile;
+ put('channel',video(p[4])+' · '+p[0]+' МГц');
+ put('applied','На плате '+p[0]+' МГц · '+p[1]+' / '+p[2]+' · минимум '+sec(p[3])+' с. Пробные пороги не меняют счет.');
+ put('phase',s.running?(s.count?'На дистанции':'До первого прохода'):s.id?'Финиш':'Готов к старту');
+ put('go',s.running?'Завершить':'Старт');$('go').className=s.running?'red':'primary';
+ put('laps',Math.max(0,s.count-1));put('last',sec(a.at(-1)));put('best',best(a));
+ put('series',s.id?fmt(s.mode)+' · 2 подряд '+best(a,2)+' · 3 подряд '+best(a,3):'');
+ let token=key(s)+'/'+s.count;if(token!==runKey){$('list').innerHTML=table(s);runKey=token}
+ put('signal',s.ready?rows.at(-1)?.[3]??'—':'Настройка');
+ put('info','Запуск '+s.boot+' · Заезд '+s.id+' · Свободно '+Math.round(s.heap/1024)+' КБ · Паузы свыше 15 мс на плате '+s.gaps);
+ put('quality','Пропущено при передаче '+miss+' · В памяти вкладки '+rows.length+' из 60000 точек');
+ draw();controls();tick()
+}
+async function send(cmd){
+ if(!fresh()||pending)return;
+ let p=values(),m=$('format').selectedIndex,l=m>=3?+$('limit').value:0;
+ if(cmd===1&&m>=3&&!$('limit').checkValidity()||cmd===1&&m>=3&&!l)return notify('Проверь лимит заезда');
+ if(cmd===3&&(!p.every(Number.isInteger)||p[1]<=p[2]||p[0]<5645||p[0]>5945||p[3]<100||p[3]>25500||!$('minimum').checkValidity()))return notify('Проверь частоту, пороги и минимальный круг');
+ const q=pending={cmd,id:s.id,rev:s.rev,boot:s.boot,until:performance.now()+6000};notify('Проверяю выполнение…');controls();
+ try{
+ let r=await fetch('/api/control',{method:'POST',headers:{'X-FPVZ':JSON.stringify([s.boot,s.id,s.rev,cmd,...(cmd===3?p:s.profile),m,l])},signal:AbortSignal.timeout(4000)});
+ if(r.status!==202)throw Error();
+ }catch{if(q===pending){pending=null;notify('Команда не подтверждена. Проверь состояние платы.')}}
+}
+$('save').onclick=()=>send(3);
+$('go').onclick=()=>{if(!s.running)send(1);else{stopKey=key(s);dlg.showModal()}};
+$('cancel').onclick=()=>dlg.close();$('stop').onclick=()=>{dlg.close();if(s.running&&key(s)===stopKey)send(2)};
+async function poll(){
+ try{
+ let response=await fetch('/api/state?packed=1&boot='+(s?.boot||0)+'&since='+(s?.seq||0),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+ if(!response.ok)throw Error();
+ let v=await response.json();
+ if(v.blocks){
+  for(let [ms,id,rev,freq,hex] of v.blocks){
+   if(hex.length%8)throw Error();
+   for(let j=0;j<hex.length;j+=8){
+    let w=parseInt(hex.slice(j,j+8),16);ms=(ms+(w>>>21))>>>0;
+    v.samples.push([ms,(w>>>8)&4095,w&255,(w>>>20)&1,id,rev,freq])
+   }
+  }
+  delete v.blocks
+ }
+ if(v.version!==1||!Array.isArray(v.samples)||!Array.isArray(v.results))throw Error();
+ let changed=!s||s.boot!==v.boot||s.rev!==v.rev;
+ if(changed){
+ if(s?.boot!==v.boot){rows=[];miss=0}
+ resetCal();fields(v.profile);draft=false;
+ }
+ if(s&&s.boot===v.boot)miss+=Math.max(0,v.seq-s.seq-v.samples.length);
+ v.samples.forEach((a,i)=>rows.push([v.seq-v.samples.length+i+1,...a]));
+ if(rows.length>60000)rows.splice(0,rows.length-60000);
+ if(s&&key(s)===key(v)&&v.count>s.count&&fresh()&&v.count>1)say('Круг '+(v.count-1)+'. '+sec(v.results.at(-1)[2]).replace('.',','));
+ if(v.running&&(!s?.running||key(v)!==key(s))){
+ $('format').selectedIndex=v.mode;$('limit').value=v.limit;rule();resetCal();say('Старт')
+ }
+ if(!v.running&&v.id&&!archive.some(a=>key(a)===key(v))){
+ let {samples,...record}=v;archive.unshift({...record,date:Date.now()});archive.length=Math.min(archive.length,100);
+ save(store,archive);if(page===2)historyView();if(s?.running)say('Финиш')
+ }
+ if(pending){
+ let q=pending;
+ if(v.boot!==q.boot){notify('Плата перезапущена');pending=null}
+ else if(q.cmd===1?v.id===q.id+1:q.cmd===2?v.id===q.id&&!v.running:v.rev===q.rev+1){
+ notify(q.cmd===3?'Профиль сохранен':'');pending=null
+ }else if(q.cmd===3&&v.error){notify('Профиль не записан');pending=null}
+ }
+ if(dlg.open&&(!v.running||key(v)!==stopKey))dlg.close();
+ s=v;seen=performance.now();loss=false;calibrate();render();
+ }catch{loss=true;controls()}
+ setTimeout(poll,loss?350:s?.head>s?.seq?5:240)
+}
+function tick(){
+ if(!s)return;
+ controls();
+ let elapsed=s.elapsed+(fresh()&&s.running?Math.floor(performance.now()-seen):0);
+ if(s.running&&s.mode===4)elapsed=Math.min(elapsed,s.limit*1000);
+ put('clock',time(elapsed));
+ if(s.running&&s.mode===4&&fresh())put('phase','Осталось '+time(s.limit*1000-elapsed))
+}
+setInterval(tick,100);
+controls();poll();
+</script></html>

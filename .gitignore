@@ -2,3 +2,13 @@
 .DS_Store
 .vscode
 .idea
+
+lib/WEBSERVER/page.h
+webui/en.html
+*.xcodeproj/
+output/
+.DS_Store
+._*
+*.mobileprovision
+*.p12
+*.bin

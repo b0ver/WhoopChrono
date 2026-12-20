@@ -1,0 +1,74 @@
+name: WhoopChrono
+on:
+  push:
+    branches: [whoopchrono]
+    tags: ['whoop-v*']
+  pull_request:
+    branches: [whoopchrono]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test signal processing
+        run: |
+          c++ -std=c++11 tests/kalman/first_sample.cpp lib/KALMAN/kalman.cpp -o /tmp/filter
+          /tmp/filter
+          clang++ -std=c++17 tests/detector.cpp -o /tmp/race
+          /tmp/race
+          python tests/field.py
+      - name: Build RU and EN pages and exercise both
+        run: |
+          python tools/embed.py
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          mkdir -p output/playwright
+          node tests/browser.cjs
+      - name: Build ESP32
+        run: |
+          pip install platformio==6.1.18
+          pio run -e PhobosLT
+          mkdir dist
+          cp .pio/build/PhobosLT/firmware.bin dist/WhoopChrono-app.bin
+          cd dist && sha256sum WhoopChrono-app.bin > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build macOS and iOS without signing credentials
+        working-directory: apps
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -scheme Mac -configuration Release -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme iPhone -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+  draft:
+    if: startsWith(github.ref, 'refs/tags/whoop-v') && github.repository == 'b0ver/WhoopChrono'
+    needs: [test, apple]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+      - name: Stage release for human review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" --draft --generate-notes WhoopChrono-app.bin SHA256SUMS

@@ -1,133 +1,100 @@
 #include "laptimer.h"
-
-#include "debug.h"
-
-const uint16_t rssi_filter_q = 2000;  //  0.01 - 655.36
-const uint16_t rssi_filter_r = 40;    // 0.0001 - 65.536
-
-void LapTimer::init(Config *config, RX5808 *rx5808, Buzzer *buzzer, Led *l) {
-    conf = config;
-    rx = rx5808;
-    buz = buzzer;
-    led = l;
-
-    filter.setMeasurementNoise(rssi_filter_q * 0.01f);
-    filter.setProcessNoise(rssi_filter_r * 0.0001f);
-
-    stop();
-    memset(rssi, 0, sizeof(rssi));
+#include <Preferences.h>
+static Preferences prefs;
+void LapTimer::configure(Profile p){
+    rx->setFrequency(p.freq);
+    tuned=millis();
+    filter=KalmanFilter();
+    filter.setMeasurementNoise(20.f);
+    filter.setProcessNoise(.004f);
 }
-
-void LapTimer::start() {
-    DEBUG("LapTimer started\n");
-    raceStartTimeMs = millis();
-    state = RUNNING;
-    buz->beep(500);
-    led->on(500);
-}
-
-void LapTimer::stop() {
-    DEBUG("LapTimer stopped\n");
-    state = STOPPED;
-    lapCountWraparound = false;
-    lapCount = 0;
-    rssiCount = 0;
-    memset(lapTimes, 0, sizeof(lapTimes));
-    buz->beep(500);
-    led->on(500);
-}
-
-void LapTimer::handleLapTimerUpdate(uint32_t currentTimeMs) {
-    // always read RSSI
-    rssi[rssiCount] = round(filter.filter(rx->readRssi(), 0));
-    // DEBUG("RSSI: %u\n", rssi[rssiCount]);
-
-    switch (state) {
-        case STOPPED:
-            break;
-        case WAITING:
-            // detect hole shot
-            lapPeakCapture();
-            if (lapPeakCaptured()) {
-                state = RUNNING;
-                startLap();
-            }
-            break;
-        case RUNNING:
-            // Check if timer min has elapsed, start capturing peak
-            if ((currentTimeMs - startTimeMs) > conf->getMinLapMs()) {
-                lapPeakCapture();
-            }
-
-            if (lapPeakCaptured()) {
-                finishLap();
-                startLap();
-            }
-            break;
-        default:
-            break;
-    }
-
-    rssiCount = (rssiCount + 1) % LAPTIMER_RSSI_HISTORY;
-}
-
-void LapTimer::lapPeakCapture() {
-    // Check if RSSI is on or post threshold, update RSSI peak
-    if (rssi[rssiCount] >= conf->getEnterRssi()) {
-        // Check if RSSI is greater than the previous detected peak
-        if (rssi[rssiCount] > rssiPeak) {
-            rssiPeak = rssi[rssiCount];
-            rssiPeakTimeMs = millis();
+void LapTimer::init(Config* c,RX5808* r,Buzzer* b,Led* l){
+    rx=r;buz=b;led=l;
+    Profile p={c->getFrequency(),c->getEnterRssi(),c->getExitRssi(),c->getMinLapMs(),0};
+    if(prefs.begin("fpvz1",true)){
+        Profile saved{};
+        if(prefs.getBytes("active",&saved,sizeof saved)==sizeof saved && saved.valid())p=saved;
+        for(int i=0;i<2;i++){
+            Profile q{};
+            if(prefs.getBytes(i?"hd":"analog",&q,sizeof q)==sizeof q && q.valid() && q.video==unsigned(i))
+                view.profiles[i]=q;
         }
+        prefs.end();
     }
+    if(!p.valid())p={5658,163,154,13000,0};
+    view.profile=p;view.profiles[p.video]=p;
+    configure(p);
 }
-
-bool LapTimer::lapPeakCaptured() {
-    return (rssi[rssiCount] < rssiPeak) && (rssi[rssiCount] < conf->getExitRssi());
+bool LapTimer::queue(int cmd,uint32_t id,uint32_t rev,Profile p,Plan plan){
+    portENTER_CRITICAL(&mux);
+    bool ok=!pending && view.id==id && view.revision==rev &&
+        ((cmd==1 && !view.running && view.ready && plan.valid()) ||
+         (cmd==2 && view.running) || (cmd==3 && !view.running && p.valid()));
+    if(ok){pending=cmd;next=p;format=plan;}
+    portEXIT_CRITICAL(&mux);
+    return ok;
 }
-
-void LapTimer::startLap() {
-    DEBUG("Lap started\n");
-    startTimeMs = rssiPeakTimeMs;
-    rssiPeak = 0;
-    rssiPeakTimeMs = 0;
-    buz->beep(200);
-    led->on(200);
+void LapTimer::snapshot(View& v){
+    portENTER_CRITICAL(&mux);
+    v=view;
+    if(v.running)v.elapsed=millis()-v.start;
+    portEXIT_CRITICAL(&mux);
 }
-
-void LapTimer::finishLap() {
-    lapTimes[lapCount] = rssiPeakTimeMs - startTimeMs;
-    if (lapCount == 0 && lapCountWraparound == false)
-    {
-        lapTimes[0] = rssiPeakTimeMs - raceStartTimeMs;
+bool LapTimer::sampleAt(uint32_t seq,Sample& s){
+    portENTER_CRITICAL(&mux);
+    bool ok=view.seq-seq<SAMPLES;
+    if(ok)s=ring[seq%SAMPLES];
+    portEXIT_CRITICAL(&mux);
+    return ok;
+}
+void LapTimer::handleLapTimerUpdate(uint32_t now){
+    portENTER_CRITICAL(&mux);
+    int cmd=pending;
+    portEXIT_CRITICAL(&mux);
+    if(cmd){
+        bool saved=false;
+        if(cmd==3){
+            if(prefs.begin("fpvz1",false)){
+                saved=prefs.putBytes(next.video?"hd":"analog",&next,sizeof next)==sizeof next &&
+                      prefs.putBytes("active",&next,sizeof next)==sizeof next;
+                prefs.end();
+            }
+            if(saved)configure(next);
+        }
+        now=millis();
+        portENTER_CRITICAL(&mux);
+        if(cmd==3){
+            view.saveError=!saved;
+            if(saved){view.profile=next;view.profiles[next.video]=next;view.ready=false;++view.revision;}
+        }else if(cmd==1){
+            engine.begin(view.profile,format,now);
+            view.plan=format;view.raced=view.profile;view.start=now;
+            view.running=true;view.count=view.elapsed=0;++view.id;
+        }else{
+            view.running=engine.running=false;view.elapsed=now-view.start;
+        }
+        pending=0;
+        portEXIT_CRITICAL(&mux);
+        if(cmd!=3){buz->beep(200);led->on(200);}
     }
-    else
-    {
-        lapTimes[lapCount] = rssiPeakTimeMs - startTimeMs;
+    rx->handleFrequencyChange(now,view.profile.freq);
+    ++reads;
+    uint8_t signal=round(filter.filter(rx->readRssi(),0));
+    now=millis();
+    bool ready=now-tuned>500;
+    bool log=now-last>=10;
+    bool crossing=log && engine.sample(now,signal);
+    if(log || crossing || (view.running&&!engine.running)){
+        portENTER_CRITICAL(&mux);
+        if(log){
+            if(last && now-last>15)++view.gaps;
+            last=now;view.adcReads=reads;
+            view.ready=ready;
+            ring[++view.seq%SAMPLES]={now,rx->adc,signal,uint8_t(ready),view.running?view.id:0,view.revision,view.profile.freq};
+        }
+        if(crossing)view.results[view.count++%HISTORY]=engine.result;
+        if(view.running&&!engine.running){view.running=false;view.elapsed=engine.end-view.start;}
+        portEXIT_CRITICAL(&mux);
+        if(crossing){buz->beep(120);led->on(120);}
     }
-    DEBUG("Lap finished, lap time = %u\n", lapTimes[lapCount]);
-    if ((lapCount + 1) % LAPTIMER_LAP_HISTORY == 0) {
-        lapCountWraparound = true;
-    }
-    lapCount = (lapCount + 1) % LAPTIMER_LAP_HISTORY;
-    lapAvailable = true;
-}
-
-uint8_t LapTimer::getRssi() {
-    return rssi[rssiCount];
-}
-
-uint32_t LapTimer::getLapTime() {
-    uint32_t lapTime = 0;
-    lapAvailable = false;
-    if (lapCount == 0) {
-        lapTime = lapTimes[LAPTIMER_LAP_HISTORY - 1];
-    } else {
-        lapTime = lapTimes[lapCount - 1];
-    }
-    return lapTime;
-}
-
-bool LapTimer::isLapAvailable() {
-    return lapAvailable;
 }

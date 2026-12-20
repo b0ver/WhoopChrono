@@ -86,6 +86,7 @@ typedef struct {
 class Config {
    public:
     void init();
+    bool provisionWiFi(const char* ssid, const char* password);
     void load();
     void write();
     void toJson(AsyncResponseStream& destination);

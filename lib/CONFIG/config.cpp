@@ -58,7 +58,6 @@ void Config::toJson(AsyncResponseStream& destination) {
     config["exitRssi"] = conf.exitRssi;
     config["name"] = conf.pilotName;
     config["ssid"] = conf.ssid;
-    config["pwd"] = conf.password;
     serializeJson(config, destination);
 }
 
@@ -73,7 +72,6 @@ void Config::toJsonString(char* buf) {
     config["exitRssi"] = conf.exitRssi;
     config["name"] = conf.pilotName;
     config["ssid"] = conf.ssid;
-    config["pwd"] = conf.password;
     serializeJsonPretty(config, buf, 256);
 }
 
@@ -110,14 +108,17 @@ void Config::fromJson(JsonObject source) {
         strlcpy(conf.pilotName, source["name"] | "", sizeof(conf.pilotName));
         modified = true;
     }
-    if (source["ssid"] != conf.ssid) {
-        strlcpy(conf.ssid, source["ssid"] | "", sizeof(conf.ssid));
-        modified = true;
-    }
-    if (source["pwd"] != conf.password) {
-        strlcpy(conf.password, source["pwd"] | "", sizeof(conf.password));
-        modified = true;
-    }
+
+}
+
+bool Config::provisionWiFi(const char* ssid, const char* password) {
+    if (!ssid || !password) return false;
+    size_t slen = strlen(ssid), plen = strlen(password);
+    if (!slen || slen >= sizeof(conf.ssid) || plen < 8 || plen >= sizeof(conf.password)) return false;
+    strlcpy(conf.ssid, ssid, sizeof(conf.ssid));
+    strlcpy(conf.password, password, sizeof(conf.password));
+    EEPROM.put(0, conf);
+    return EEPROM.commit();
 }
 
 uint16_t Config::getFrequency() {

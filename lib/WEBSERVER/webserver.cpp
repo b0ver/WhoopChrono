@@ -1,10 +1,11 @@
+#include "page.h"
 #include "webserver.h"
-#include <ElegantOTA.h>
 
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
 #include <esp_wifi.h>
+#include <esp_system.h>
 
 #include "debug.h"
 
@@ -14,6 +15,7 @@ static DNSServer dnsServer;
 static IPAddress ipAddress;
 static AsyncWebServer server(80);
 static AsyncEventSource events("/events");
+static uint32_t tracksideBootId;
 
 static const char *wifi_hostname = "plt";
 static const char *wifi_ap_ssid_prefix = "PhobosLT";
@@ -24,6 +26,7 @@ String wifi_ap_ssid;
 void Webserver::init(Config *config, LapTimer *lapTimer, BatteryMonitor *batMonitor, Buzzer *buzzer, Led *l) {
 
     ipAddress.fromString(wifi_ap_address);
+    tracksideBootId = esp_random();
 
     conf = config;
     timer = lapTimer;
@@ -38,8 +41,6 @@ void Webserver::init(Config *config, LapTimer *lapTimer, BatteryMonitor *batMoni
     WiFi.disconnect();
     WiFi.mode(WIFI_OFF);
     WiFi.setTxPower(WIFI_POWER_19_5dBm);
-    esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_LR);
-    esp_wifi_set_protocol(WIFI_IF_AP, WIFI_PROTOCOL_LR);
     if (conf->getSsid()[0] == 0) {
         changeMode = WIFI_AP;
     } else {
@@ -64,15 +65,6 @@ void Webserver::sendLaptimeEvent(uint32_t lapTime) {
 }
 
 void Webserver::handleWebUpdate(uint32_t currentTimeMs) {
-    if (timer->isLapAvailable()) {
-        sendLaptimeEvent(timer->getLapTime());
-    }
-
-    if (sendRssi && ((currentTimeMs - rssiSentMs) > WEB_RSSI_SEND_TIMEOUT_MS)) {
-        sendRssiEvent(timer->getRssi());
-        rssiSentMs = currentTimeMs;
-    }
-
     wl_status_t status = WiFi.status();
 
     if (status != lastStatus && wifiMode == WIFI_STA) {
@@ -88,6 +80,8 @@ void Webserver::handleWebUpdate(uint32_t currentTimeMs) {
                 changeTimeMs = currentTimeMs;
                 break;
             case WL_CONNECTED:
+                Serial.print("PLT_WIFI_IP ");
+                Serial.println(WiFi.localIP());
                 buz->beep(200);
                 led->off();
                 wifiConnected = true;
@@ -132,6 +126,7 @@ void Webserver::handleWebUpdate(uint32_t currentTimeMs) {
                 WiFi.mode(wifiMode);
                 changeTimeMs = currentTimeMs;
                 WiFi.begin(conf->getSsid(), conf->getPassword());
+                WiFi.setSleep(false);
                 startServices();
                 led->blink(200);
             default:
@@ -182,7 +177,10 @@ static void handleRoot(AsyncWebServerRequest *request) {
     if (captivePortal(request)) {  // If captive portal redirect instead of displaying the page.
         return;
     }
-    request->send(LittleFS, "/index.html", "text/html");
+    AsyncWebServerResponse *response = request->beginResponse(200, "text/html; charset=utf-8", page, sizeof page);
+    response->addHeader("Content-Encoding","gzip");
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
 }
 
 static void handleNotFound(AsyncWebServerRequest *request) {
@@ -239,6 +237,10 @@ void Webserver::startServices() {
     startLittleFS();
 
     server.on("/", handleRoot);
+    server.on("/en",HTTP_GET,[](AsyncWebServerRequest *q){
+        auto *r=q->beginResponse(200,"text/html; charset=utf-8",enPage,sizeof enPage);
+        r->addHeader("Content-Encoding","gzip");r->addHeader("Cache-Control","no-store");q->send(r);
+    });
     server.on("/generate_204", handleRoot);  // handle Andriod phones doing shit to detect if there is 'real' internet and possibly dropping conn.
     server.on("/gen_204", handleRoot);
     server.on("/library/test/success.html", handleRoot);
@@ -283,69 +285,8 @@ Battery Voltage:\t%0.1fv";
         led->on(200);
     });
 
-    server.on("/timer/start", HTTP_POST, [this](AsyncWebServerRequest *request) {
-        timer->start();
-        request->send(200, "application/json", "{\"status\": \"OK\"}");
-    });
-
-    server.on("/timer/stop", HTTP_POST, [this](AsyncWebServerRequest *request) {
-        timer->stop();
-        request->send(200, "application/json", "{\"status\": \"OK\"}");
-    });
-
-    server.on("/timer/rssiStart", HTTP_POST, [this](AsyncWebServerRequest *request) {
-        sendRssi = true;
-        request->send(200, "application/json", "{\"status\": \"OK\"}");
-        led->on(200);
-    });
-
-    server.on("/timer/rssiStop", HTTP_POST, [this](AsyncWebServerRequest *request) {
-        sendRssi = false;
-        request->send(200, "application/json", "{\"status\": \"OK\"}");
-        led->on(200);
-    });
-
-    server.on("/config", HTTP_GET, [this](AsyncWebServerRequest *request) {
-        AsyncResponseStream *response = request->beginResponseStream("application/json");
-        conf->toJson(*response);
-        request->send(response);
-        led->on(200);
-    });
-
-    AsyncCallbackJsonWebHandler *configJsonHandler = new AsyncCallbackJsonWebHandler("/config", [this](AsyncWebServerRequest *request, JsonVariant &json) {
-        JsonObject jsonObj = json.as<JsonObject>();
-#ifdef DEBUG_OUT
-        serializeJsonPretty(jsonObj, DEBUG_OUT);
-        DEBUG("\n");
-#endif
-        conf->fromJson(jsonObj);
-        request->send(200, "application/json", "{\"status\": \"OK\"}");
-        led->on(200);
-    });
-
-    server.serveStatic("/", LittleFS, "/").setCacheControl("max-age=600");
-
-    events.onConnect([this](AsyncEventSourceClient *client) {
-        if (client->lastId()) {
-            DEBUG("Client reconnected! Last message ID that it got is: %u\n", client->lastId());
-        }
-        client->send("start", NULL, millis(), 1000);
-        led->on(200);
-    });
-
-    DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", "*");
-    DefaultHeaders::Instance().addHeader("Access-Control-Max-Age", "600");
-    DefaultHeaders::Instance().addHeader("Access-Control-Allow-Methods", "POST,GET,OPTIONS");
-    DefaultHeaders::Instance().addHeader("Access-Control-Allow-Headers", "*");
-
-    server.onNotFound(handleNotFound);
-
-    server.addHandler(&events);
-    server.addHandler(configJsonHandler);
-
-    ElegantOTA.setAutoReboot(true);
-    ElegantOTA.begin(&server);
-
+    #include "api.inc"
+    server.onNotFound([](AsyncWebServerRequest *q){q->send(404);});
     server.begin();
 
     dnsServer.start(DNS_PORT, "*", ipAddress);
