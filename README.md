@@ -28,6 +28,12 @@ With WhoopChrono running on the board, open its local address in a browser. Use 
 
 The board retains the latest 128 crossings of the current race in RAM. Completed races in browser history stay in that browser. Commands and live updates can lag during a connection loss.
 
+## Wiring
+
+![Wiring between a classic ESP32 and an FS5808M receiver with a single USB-C power source](docs/hardware/wiring-en.png)
+
+[Pin map and assembly guide](docs/hardware/README.md) · [Printable PDF](docs/hardware/bench-en.pdf)
+
 ## Build
 
 Use the `whoopchrono` branch, Python 3.12 and PlatformIO. From the repository root run
