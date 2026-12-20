@@ -1,6 +1,6 @@
 # <img src="docs/images/icon.png" width="44" alt=""> WhoopChrono
 
-**English** · [Русский](README.ru.md)　|　[First lap](#first-lap) · [Build](#build) · [Field tests](docs/UX.md)
+**English** · [Русский](README.ru.md)　|　[Wiring](docs/hardware/README.md) · [First lap](#first-lap) · [Build](#build) · [Field tests](docs/UX.md)
 
 An experimental **FPV lap timer for one pilot**. A classic ESP32 detects gate crossings from the signal strength (RSSI) of an RX5808-compatible receiver. Follow the race in a browser, on iPhone or on Mac.
 
