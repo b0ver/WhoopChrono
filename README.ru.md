@@ -30,7 +30,7 @@
 
 ## Карта точек пайки
 
-![Платы ESP32 и FS5808M с шестью пронумерованными парами точек пайки](docs/hardware/boards-ru.png)
+[![Платы ESP32 и FS5808M с шестью пронумерованными парами точек пайки](docs/hardware/boards-ru.png)](docs/hardware/README.ru.md)
 
 [Карта контактов и инструкция по сборке](docs/hardware/README.ru.md) · [PDF для печати](docs/hardware/bench-ru.pdf)
 

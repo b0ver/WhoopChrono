@@ -30,7 +30,7 @@ The board retains the latest 128 crossings of the current race in RAM. Completed
 
 ## Solder pad map
 
-![ESP32 and FS5808M boards with six numbered pairs of solder points](docs/hardware/boards-en.png)
+[![ESP32 and FS5808M boards with six numbered pairs of solder points](docs/hardware/boards-en.png)](docs/hardware/README.md)
 
 [Pin map and assembly guide](docs/hardware/README.md) · [Printable PDF](docs/hardware/bench-en.pdf)
 
